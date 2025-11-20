@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ausbildung.de Nursing Job Scraper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header > div:first-child {
+            text-align: left;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-card {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-start:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-stop {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #ee5a52;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-idle { background: #95a5a6; }
+        .status-running { background: #2ecc71; animation: pulse 1.5s infinite; }
+        .status-error { background: #e74c3c; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .progress-bar-container {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .status-text {
+            color: #666;
+            font-size: 0.95em;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.85em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .btn-small:hover {
+            background: #5568d3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .emoji {
+            font-size: 1.5em;
+            margin-right: 5px;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .error-message {
+            background: #fee;
+            border-left: 4px solid #e74c3c;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            color: #c0392b;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>🏥 Ausbildung.de Nursing Job Scraper</h1>
+                <p class="subtitle">Launch scraping jobs and view results in real-time</p>
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <a href="/database" style="padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s;">
+                    🔍 Search Database
+                </a>
+            </div>
+        </header>
+
+        <!-- Statistics Dashboard -->
+        <div class="dashboard">
+            <div class="card stat-card">
+                <div class="stat-value" id="currentJobs">0</div>
+                <div class="stat-label">Current Jobs Found</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value" id="emailsFound">0</div>
+                <div class="stat-label">Emails Found</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value" id="totalScraped">0</div>
+                <div class="stat-label">Total Jobs Scraped</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value" id="uniqueEmails">0</div>
+                <div class="stat-label">Unique Emails</div>
+            </div>
+        </div>
+
+        <div class="grid-2col">
+            <!-- Control Panel -->
+            <div class="card">
+                <h2><span class="emoji">⚙️</span> Control Panel</h2>
+                <div class="control-panel">
+                    <div class="input-group">
+                        <label for="maxJobs">Max Jobs Per Keyword:</label>
+                        <input type="number" id="maxJobs" value="20" min="5" max="100">
+                    </div>
+
+                    <button class="btn-start" id="startBtn" onclick="startScraping()">
+                        Start Scraping
+                    </button>
+
+                    <button class="btn-stop" id="stopBtn" onclick="stopScraping()" style="display: none;">
+                        Stop Scraping
+                    </button>
+
+                    <div id="statusMessage"></div>
+                </div>
+            </div>
+
+            <!-- Current Progress -->
+            <div class="card">
+                <h2>
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    <span>Progress</span>
+                </h2>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%;">
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+                <div class="status-text" id="statusText">Idle - Click "Start Scraping" to begin</div>
+                <div style="margin-top: 15px; color: #666;">
+                    <div><strong>Current Keyword:</strong> <span id="currentKeyword">-</span></div>
+                    <div><strong>Jobs Processed:</strong> <span id="jobsProcessed">0 / 0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Results -->
+        <div class="card" style="margin-top: 30px;">
+            <h2><span class="emoji">📊</span> Recent Results</h2>
+            <div id="resultsContainer">
+                <div class="loading">Loading results...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let statusInterval = null;
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadResults();
+            startStatusPolling();
+        });
+
+        function startStatusPolling() {
+            if (statusInterval) clearInterval(statusInterval);
+            statusInterval = setInterval(updateStatus, 1000);
+        }
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const state = await response.json();
+
+                // Update status indicator
+                const indicator = document.getElementById('statusIndicator');
+                indicator.className = 'status-indicator';
+                if (state.is_running) {
+                    indicator.classList.add('status-running');
+                } else if (state.errors && state.errors.length > 0) {
+                    indicator.classList.add('status-error');
+                } else {
+                    indicator.classList.add('status-idle');
+                }
+
+                // Update progress bar
+                const progress = state.total_jobs > 0
+                    ? Math.round((state.current_job / state.total_jobs) * 100)
+                    : 0;
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('progressText').textContent = progress + '%';
+
+                // Update status text
+                document.getElementById('statusText').textContent = state.status;
+                document.getElementById('currentKeyword').textContent = state.current_keyword || '-';
+                document.getElementById('jobsProcessed').textContent =
+                    `${state.current_job} / ${state.total_jobs}`;
+
+                // Update current stats
+                document.getElementById('currentJobs').textContent = state.jobs_found;
+                document.getElementById('emailsFound').textContent = state.emails_found;
+
+                // Update buttons
+                if (state.is_running) {
+                    document.getElementById('startBtn').style.display = 'none';
+                    document.getElementById('stopBtn').style.display = 'block';
+                    document.getElementById('maxJobs').disabled = true;
+                } else {
+                    document.getElementById('startBtn').style.display = 'block';
+                    document.getElementById('stopBtn').style.display = 'none';
+                    document.getElementById('maxJobs').disabled = false;
+
+                    // If just completed, reload results
+                    if (state.status === 'Completed!') {
+                        loadResults();
+                        loadStats();
+                    }
+                }
+
+                // Show errors
+                if (state.errors && state.errors.length > 0) {
+                    const errorHtml = state.errors.map(err =>
+                        `<div class="error-message">${err}</div>`
+                    ).join('');
+                    document.getElementById('statusMessage').innerHTML = errorHtml;
+                }
+
+            } catch (error) {
+                console.error('Error updating status:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const stats = await response.json();
+
+                document.getElementById('totalScraped').textContent = stats.total_jobs_scraped;
+                document.getElementById('uniqueEmails').textContent = stats.unique_emails;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadResults() {
+            try {
+                const response = await fetch('/api/results');
+                const results = await response.json();
+
+                const container = document.getElementById('resultsContainer');
+
+                if (results.length === 0) {
+                    container.innerHTML = '<div class="loading">No results yet. Start a scraping job!</div>';
+                    return;
+                }
+
+                let html = '<table class="results-table">';
+                html += '<thead><tr>';
+                html += '<th>Date</th>';
+                html += '<th>Jobs</th>';
+                html += '<th>With Emails</th>';
+                html += '<th>Companies</th>';
+                html += '<th>Actions</th>';
+                html += '</tr></thead><tbody>';
+
+                results.forEach(result => {
+                    const date = new Date(result.scrape_date).toLocaleString();
+                    html += '<tr>';
+                    html += `<td>${date}</td>`;
+                    html += `<td>${result.total_jobs}</td>`;
+                    html += `<td>${result.jobs_with_emails}</td>`;
+                    html += `<td>${result.unique_companies}</td>`;
+                    html += `<td>
+                        <button class="btn-small" onclick="viewResult('${result.filename}')">View</button>
+                        <button class="btn-small" onclick="downloadResult('${result.filename}')">Download</button>
+                    </td>`;
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading results:', error);
+                document.getElementById('resultsContainer').innerHTML =
+                    '<div class="error-message">Error loading results</div>';
+            }
+        }
+
+        async function startScraping() {
+            const maxJobs = parseInt(document.getElementById('maxJobs').value);
+
+            try {
+                const response = await fetch('/api/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        max_jobs_per_keyword: maxJobs
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('statusMessage').innerHTML =
+                        '<div class="success-message">Scraping started!</div>';
+                } else {
+                    document.getElementById('statusMessage').innerHTML =
+                        `<div class="error-message">${data.error}</div>`;
+                }
+            } catch (error) {
+                console.error('Error starting scraping:', error);
+                document.getElementById('statusMessage').innerHTML =
+                    '<div class="error-message">Failed to start scraping</div>';
+            }
+        }
+
+        async function stopScraping() {
+            try {
+                const response = await fetch('/api/stop', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+                document.getElementById('statusMessage').innerHTML =
+                    '<div class="success-message">Stopping scraper...</div>';
+            } catch (error) {
+                console.error('Error stopping scraping:', error);
+            }
+        }
+
+        async function viewResult(filename) {
+            try {
+                const response = await fetch(`/api/results/${filename}`);
+                const data = await response.json();
+
+                // Create a modal or new page to view results
+                alert(`Results for ${filename}\n\nTotal Jobs: ${data.total_jobs}\nJobs with Emails: ${data.jobs_with_emails}\n\nCheck console for full data`);
+                console.log('Full data:', data);
+            } catch (error) {
+                console.error('Error viewing result:', error);
+                alert('Error loading result details');
+            }
+        }
+
+        function downloadResult(filename) {
+            window.location.href = `/api/download/${filename}`;
+        }
+    </script>
+</body>
+</html>

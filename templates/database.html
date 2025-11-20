@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Search - Ausbildung.de Scraper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.2em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-links a {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        input[type="text"],
+        input[type="search"],
+        select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .results-container {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .result-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateX(5px);
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .result-company {
+            font-size: 1.1em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .result-meta div {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .result-emails {
+            background: #e7f3ff;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .email-chip {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            margin: 3px;
+            font-size: 0.85em;
+        }
+
+        .result-description {
+            color: #666;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 10px 15px;
+        }
+
+        .import-section {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .import-section h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            color: #155724;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 Database Search</h1>
+            <div class="nav-links">
+                <a href="/">Dashboard</a>
+                <a href="/database">Search</a>
+            </div>
+        </header>
+
+        <!-- Import Section -->
+        <div class="card import-section" id="importSection">
+            <h3>📥 Import Data to Database</h3>
+            <p style="margin-bottom: 15px;">Import your scraped JSON files into the database for advanced searching and filtering.</p>
+            <div class="button-group">
+                <button class="btn-success" onclick="importAllFiles()">Import All JSON Files</button>
+                <button class="btn-secondary" onclick="loadDatabaseStats()">Refresh Stats</button>
+            </div>
+            <div id="importMessage"></div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="card">
+            <h2>📊 Database Statistics</h2>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-box">
+                    <div class="stat-value" id="dbTotalJobs">...</div>
+                    <div class="stat-label">Total Jobs</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="dbWithEmails">...</div>
+                    <div class="stat-label">With Emails</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="dbUniqueEmails">...</div>
+                    <div class="stat-label">Unique Emails</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="dbUniqueCompanies">...</div>
+                    <div class="stat-label">Companies</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="dbUniqueCities">...</div>
+                    <div class="stat-label">Cities</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="card">
+            <h2>🔍 Search & Filter</h2>
+
+            <div class="search-filters">
+                <div class="filter-group">
+                    <label>🔎 Search Keywords</label>
+                    <input type="search" id="searchQuery" placeholder="Search title, description, company...">
+                </div>
+
+                <div class="filter-group">
+                    <label>🏙️ City</label>
+                    <select id="cityFilter">
+                        <option value="">All Cities</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>🏢 Company</label>
+                    <select id="companyFilter">
+                        <option value="">All Companies</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>📮 Postal Code Prefix</label>
+                    <select id="postalFilter">
+                        <option value="">All Regions</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="search-filters">
+                <div class="filter-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="hasEmailFilter">
+                        <label for="hasEmailFilter">📧 Has Email</label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="hasPhoneFilter">
+                        <label for="hasPhoneFilter">📞 Has Phone</label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="hasSalaryFilter">
+                        <label for="hasSalaryFilter">💰 Has Salary</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="searchJobs()">Search</button>
+                <button class="btn-secondary" onclick="clearFilters()">Clear Filters</button>
+                <button class="btn-success" onclick="exportEmails()">Export All Emails</button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="card">
+            <h2>📋 Results <span id="resultCount"></span></h2>
+            <div id="resultsContainer" class="results-container">
+                <div class="loading">Click "Search" to find jobs in the database</div>
+            </div>
+            <div id="pagination" class="pagination"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentOffset = 0;
+        const limitPerPage = 20;
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDatabaseStats();
+            loadFilterOptions();
+        });
+
+        async function loadDatabaseStats() {
+            try {
+                const response = await fetch('/api/db/stats');
+                const stats = await response.json();
+
+                document.getElementById('dbTotalJobs').textContent = stats.total_jobs || 0;
+                document.getElementById('dbWithEmails').textContent = stats.jobs_with_emails || 0;
+                document.getElementById('dbUniqueEmails').textContent = stats.unique_emails || 0;
+                document.getElementById('dbUniqueCompanies').textContent = stats.unique_companies || 0;
+                document.getElementById('dbUniqueCities').textContent = stats.unique_cities || 0;
+
+                // Hide import section if database has data
+                if (stats.total_jobs > 0) {
+                    document.getElementById('importSection').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadFilterOptions() {
+            try {
+                const response = await fetch('/api/db/filters');
+                const options = await response.json();
+
+                // Populate city dropdown
+                const citySelect = document.getElementById('cityFilter');
+                options.cities.forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    citySelect.appendChild(option);
+                });
+
+                // Populate company dropdown
+                const companySelect = document.getElementById('companyFilter');
+                options.companies.slice(0, 50).forEach(company => {
+                    const option = document.createElement('option');
+                    option.value = company;
+                    option.textContent = company.length > 50 ? company.substring(0, 50) + '...' : company;
+                    companySelect.appendChild(option);
+                });
+
+                // Populate postal code dropdown
+                const postalSelect = document.getElementById('postalFilter');
+                options.postal_prefixes.forEach(prefix => {
+                    const option = document.createElement('option');
+                    option.value = prefix;
+                    option.textContent = prefix + 'XXX';
+                    postalSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading filter options:', error);
+            }
+        }
+
+        async function searchJobs(offset = 0) {
+            currentOffset = offset;
+
+            const query = document.getElementById('searchQuery').value;
+            const city = document.getElementById('cityFilter').value;
+            const company = document.getElementById('companyFilter').value;
+            const postal = document.getElementById('postalFilter').value;
+            const hasEmail = document.getElementById('hasEmailFilter').checked;
+            const hasPhone = document.getElementById('hasPhoneFilter').checked;
+            const hasSalary = document.getElementById('hasSalaryFilter').checked;
+
+            let url = `/api/db/search?limit=${limitPerPage}&offset=${offset}`;
+            if (query) url += `&q=${encodeURIComponent(query)}`;
+            if (city) url += `&city=${encodeURIComponent(city)}`;
+            if (company) url += `&company=${encodeURIComponent(company)}`;
+            if (postal) url += `&postal=${postal}`;
+            if (hasEmail) url += `&has_email=true`;
+            if (hasPhone) url += `&has_phone=true`;
+            if (hasSalary) url += `&has_salary=true`;
+
+            document.getElementById('resultsContainer').innerHTML = '<div class="loading">Searching...</div>';
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data.jobs);
+                    updatePagination(data.count);
+                } else {
+                    document.getElementById('resultsContainer').innerHTML =
+                        `<div class="error-message">${data.error}</div>`;
+                }
+            } catch (error) {
+                console.error('Error searching:', error);
+                document.getElementById('resultsContainer').innerHTML =
+                    '<div class="error-message">Error performing search</div>';
+            }
+        }
+
+        function displayResults(jobs) {
+            const container = document.getElementById('resultsContainer');
+
+            if (jobs.length === 0) {
+                container.innerHTML = '<div class="no-results">No jobs found matching your criteria</div>';
+                document.getElementById('resultCount').textContent = '';
+                return;
+            }
+
+            document.getElementById('resultCount').textContent = `(${jobs.length} found)`;
+
+            let html = '';
+            jobs.forEach(job => {
+                html += `<div class="result-item">`;
+                html += `<div class="result-title">${job.title || 'Untitled'}</div>`;
+                html += `<div class="result-company">🏢 ${job.company_name || 'Unknown Company'}</div>`;
+
+                html += `<div class="result-meta">`;
+                if (job.city) html += `<div>📍 ${job.postal_code || ''} ${job.city}</div>`;
+                if (job.start_date) html += `<div>📅 Start: ${job.start_date}</div>`;
+                if (job.salary) html += `<div>💰 ${job.salary}</div>`;
+                if (job.contact_person) html += `<div>👤 ${job.contact_person}</div>`;
+                html += `</div>`;
+
+                if (job.emails && job.emails.length > 0) {
+                    html += `<div class="result-emails">`;
+                    html += `<strong>📧 Emails:</strong> `;
+                    job.emails.forEach(email => {
+                        html += `<span class="email-chip">${email}</span>`;
+                    });
+                    html += `</div>`;
+                }
+
+                if (job.phones && job.phones.length > 0) {
+                    html += `<div class="result-emails">`;
+                    html += `<strong>📞 Phones:</strong> `;
+                    job.phones.forEach(phone => {
+                        html += `<span class="email-chip">${phone}</span>`;
+                    });
+                    html += `</div>`;
+                }
+
+                if (job.description) {
+                    const desc = job.description.substring(0, 300);
+                    html += `<div class="result-description">${desc}${job.description.length > 300 ? '...' : ''}</div>`;
+                }
+
+                if (job.application_url) {
+                    html += `<div style="margin-top: 10px;"><a href="${job.application_url}" target="_blank" style="color: #667eea;">Apply →</a></div>`;
+                }
+
+                html += `</div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updatePagination(count) {
+            const pagination = document.getElementById('pagination');
+
+            if (count <= limitPerPage) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            if (currentOffset > 0) {
+                html += `<button class="btn-secondary" onclick="searchJobs(${currentOffset - limitPerPage})">Previous</button>`;
+            }
+
+            html += `<button class="btn-primary" onclick="searchJobs(${currentOffset + limitPerPage})">Next</button>`;
+
+            pagination.innerHTML = html;
+        }
+
+        function clearFilters() {
+            document.getElementById('searchQuery').value = '';
+            document.getElementById('cityFilter').value = '';
+            document.getElementById('companyFilter').value = '';
+            document.getElementById('postalFilter').value = '';
+            document.getElementById('hasEmailFilter').checked = false;
+            document.getElementById('hasPhoneFilter').checked = false;
+            document.getElementById('hasSalaryFilter').checked = false;
+            document.getElementById('resultsContainer').innerHTML =
+                '<div class="loading">Click "Search" to find jobs in the database</div>';
+            document.getElementById('resultCount').textContent = '';
+        }
+
+        async function importAllFiles() {
+            document.getElementById('importMessage').innerHTML =
+                '<div class="loading">Importing files...</div>';
+
+            try {
+                const response = await fetch('/api/db/import-all', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('importMessage').innerHTML =
+                        `<div class="success-message">
+                            ✅ Import complete!<br>
+                            Imported: ${data.stats.imported} | Updated: ${data.stats.updated} |
+                            Files: ${data.stats.files_processed} | Errors: ${data.stats.errors}
+                        </div>`;
+                    loadDatabaseStats();
+                    loadFilterOptions();
+                } else {
+                    document.getElementById('importMessage').innerHTML =
+                        `<div class="error-message">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                console.error('Error importing:', error);
+                document.getElementById('importMessage').innerHTML =
+                    '<div class="error-message">Error importing files</div>';
+            }
+        }
+
+        async function exportEmails() {
+            window.location.href = '/api/db/export-emails';
+        }
+
+        // Enter key triggers search
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('searchQuery').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchJobs();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
